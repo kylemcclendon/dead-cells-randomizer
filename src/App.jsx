@@ -4,20 +4,25 @@ import randomize, {mutationsByClass} from "./dc_randomizer.js"
 import {
   Box,
   Button, Checkbox, Collapse, Container,
+  Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle,
   Divider,
   FormControl,
+  IconButton,
   FormControlLabel, FormGroup,
   List,
   ListItem, ListItemButton, ListItemIcon, ListItemText, ListSubheader,
   Radio,
   RadioGroup, Stack,
   Snackbar,
-  Switch
+  Switch,
+  Tooltip
 } from "@mui/material"
 import CheckBoxIcon from '@mui/icons-material/CheckBox'
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank'
 import ExpandLessIcon from '@mui/icons-material/ExpandLess'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined'
+import DeleteOutlineIcon from '@mui/icons-material/DeleteOutlineOutlined'
 
 const BossStemCellsSelection = ({bsc, setBSC}) => {
   const updateBossStemCells = (num) => {
@@ -299,7 +304,7 @@ const MutationsSelection = ({mutations, setMutations, randomizeMutations, setRan
   </Box>
 }
 
-const SETTINGS_COOKIE = 'dcRandomizerSettings'
+const SETTINGS_COOKIE = 'kylemcclendon_dcRandomizerSettings'
 
 const loadSettings = () => {
   try {
@@ -315,6 +320,10 @@ const loadSettings = () => {
 const saveSettings = (settings) => {
   const value = encodeURIComponent(JSON.stringify(settings))
   document.cookie = `${SETTINGS_COOKIE}=${value}; max-age=${60 * 60 * 24 * 365}; path=/; SameSite=Lax`
+}
+
+const clearSettings = () => {
+  document.cookie = `${SETTINGS_COOKIE}=; max-age=0; path=/; SameSite=Lax`
 }
 
 const allMutations = () => [
@@ -336,6 +345,7 @@ function App() {
   const [mutations, setMutations] = useState(saved.mutations ?? allMutations)
   const [randomizeClassMutations, setRandomizedClassMutations] = useState(saved.randomizeClassMutations ?? false)
   const [snackbar, setSnackbar] = useState({open: false, message: '', key: 0})
+  const [infoOpen, setInfoOpen] = useState(false)
   const showMessage = (message) => setSnackbar((prev) => ({open: true, message, key: prev.key + 1}))
 
   const handleSave = () => {
@@ -369,6 +379,11 @@ function App() {
     showMessage('Settings loaded!')
   }
 
+  const handleDelete = () => {
+    clearSettings()
+    showMessage('Saved settings deleted')
+  }
+
   const runRandomizer = () => {
     const randomizerData = randomize({
         randomTube,
@@ -393,10 +408,39 @@ function App() {
         onClose={(_, reason) => reason !== 'clickaway' && setSnackbar((prev) => ({...prev, open: false}))}
         anchorOrigin={{vertical: 'bottom', horizontal: 'center'}}
       />
+      <Dialog
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        maxWidth="xs"
+        slotProps={{paper: {sx: {bgcolor: '#1f2028', color: 'grey.100', backgroundImage: 'none'}}}}
+      >
+        <DialogTitle>About Save/Load</DialogTitle>
+        <DialogContent>
+          <DialogContentText sx={{color: 'grey.300'}}>
+            Save stores a cookie in your browser containing your randomizer choices, and Load restores them from it.
+            No personal or tracking information is stored. Click the{' '}
+            <DeleteOutlineIcon fontSize="small" aria-label="trash" sx={{verticalAlign: 'text-bottom'}} />
+            {' '}icon next to Load to remove the cookie.
+          </DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setInfoOpen(false)} sx={{color: 'grey.100'}}>Close</Button>
+        </DialogActions>
+      </Dialog>
       <Box sx={{position: 'fixed', top: 16, right: 16, zIndex: 1100, display: 'flex', flexDirection: 'column', alignItems: 'flex-end'}}>
-        <Box sx={{display: 'flex', gap: 1}}>
+        <Box sx={{display: 'flex', gap: 1, alignItems: 'center'}}>
+          <Tooltip title="About Save/Load">
+            <IconButton size="small" sx={{color: "grey.400"}} aria-label="About Save/Load" onClick={() => setInfoOpen(true)}>
+              <InfoOutlinedIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
           <Button variant="outlined" size="small" onClick={handleSave}>Save</Button>
           <Button variant="outlined" size="small" onClick={handleLoad}>Load</Button>
+          <Tooltip title="Delete saved settings">
+            <IconButton size="small" sx={{color: "grey.400"}} aria-label="Delete saved settings" onClick={handleDelete}>
+              <DeleteOutlineIcon fontSize="small" />
+            </IconButton>
+          </Tooltip>
         </Box>
       </Box>
       <Stack spacing={2} sx={{mt: 7}}>
